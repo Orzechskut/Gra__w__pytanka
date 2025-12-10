@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GRA W PYTANKA</title>
+
+<!-- Poppins font -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0b0b0b;
+  --red:#ff0033;
+  --glow: 0 0 27px rgba(255,0,51,0.25), 0 0 50px rgba(255,0,51,0.12);
+  --accent: linear-gradient(90deg, #ff3b4a, #ff0058 60%, #ff3b4a);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body,#app{height:100%}
+body{
+  background:#000;
+  color:#eee;
+  font-family:'Poppins', sans-serif;
+  overflow-x:hidden;
+}
+#bgCanvas{position:fixed;inset:0;pointer-events:none;z-index:0;}
+.screen{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1;padding:15px;}
+.hidden{display:none}
+.panel{
+  width:95%;
+  max-width:400px;
+  padding:25px;
+  background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,0,51,0.15);
+  border-radius:20px;
+  box-shadow:var(--glow);
+  text-align:center;
+}
+.title{
+  font-size:8vw;
+  letter-spacing:0.3em;
+  font-weight:700;
+  color:var(--red);
+  text-shadow:0 0 20px rgba(255,0,51,0.5);
+}
+.cta{
+  margin-top:20px;
+  padding:12px 20px;
+  border-radius:999px;
+  border:1px solid rgba(255,0,51,0.3);
+  background:rgba(255,0,51,0.1);
+  cursor:pointer;
+  font-weight:600;
+  animation:bounce 2s infinite;
+  transition:.1s;
+  font-size:4.5vw;
+}
+.cta:active,.btn:active{transform:scale(0.92);filter:brightness(1.4);}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.instructions{text-align:left;color:#eee;line-height:1.5;font-size:3.5vw;}
+.info-list li{margin:6px 0;font-size:3.5vw;}
+.btn{background:transparent;border:2px solid rgba(255,0,51,0.2);padding:8px 15px;border-radius:8px;cursor:pointer;color:#fff;font-weight:600;font-size:4vw;transition:.15s ease;}
+.btn.primary{background:var(--accent);border:none;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:700;}
+.controls{margin-top:15px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;}
+.card {
+  width:90%;
+  max-width:320px;
+  height:auto;
+  min-height:220px;
+  padding:20px;
+  margin:0 auto;
+  background:rgba(255,255,255,0);
+  border:1px solid rgba(255,0,51,0.25);
+  border-radius:20px;
+  text-align:center;
+  box-shadow:var(--glow);
+  transition: transform .55s ease, opacity .55s ease;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:4vw;
+  line-height:1.3;
+}
+.controls-row{display:flex;gap:15px;margin-top:25px;justify-content:center;flex-wrap:wrap;}
+.slide-up{transform:translateY(-160%);opacity:0}
+.slide-from-below{transform:translateY(160%);opacity:0}
+.in-place{transform:translateY(0);opacity:1}
+.fadeOut {opacity: 0; transform: scale(0.95); transition: opacity .35s ease, transform .35s ease;}
+.fadeIn {opacity: 1; transform: scale(1); transition: opacity .35s ease, transform .35s ease;}
+</style>
+</head>
+
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div id="app">
+  <!-- EKRAN 1 -->
+  <section id="screen1" class="screen">
+    <div class="panel">
+      <div class="title">GRA W PYTANKA</div>
+      <div class="cta" id="toInstr">Kliknij by zacząć grę!</div>
+    </div>
+  </section>
+
+  <!-- EKRAN 2 -->
+  <section id="screen2" class="screen hidden">
+    <div class="panel">
+      <h2 style="color:var(--red);margin-bottom:20px;font-size:6vw">INSTRUKCJA</h2>
+      <div class="instructions">
+        <p><strong>Cel:</strong> Poznajcie się lepiej, odpowiadając na pytania — od prostych po intymne.</p>
+        <ul class="info-list">
+          <li><strong>Gracze:</strong> 2–8</li>
+          <li><strong>Zasady:</strong> Losuj kartę, odpowiedz, losuj dalej.</li>
+          <li><strong>Pominięcie:</strong> Każdy ma jedno pominięcie.</li>
+        </ul>
+      </div>
+      <div class="controls">
+        <button class="btn" id="backToTitle">Wróć</button>
+        <button class="btn primary" id="startGame">Start</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN 3 -->
+  <section id="screen3" class="screen hidden">
+    <div class="panel" style="background:none;box-shadow:none;border:none;">
+      <div id="card" class="card in-place">
+        <div id="questionText">Kliknij „Losuj pytanie”, aby zacząć!</div>
+      </div>
+      <div class="controls-row">
+        <button class="btn" id="skipBtn">Pomiń</button>
+        <button class="btn primary" id="drawBtn">Losuj kolejne pytanie</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN 4 -->
+  <section id="screen4" class="screen hidden">
+    <div class="panel">
+      <div class="title" style="font-size:6vw;color:var(--red);margin-bottom:-1px;">
+        Wszystkie pytania już były!
+      </div>
+      <div class="cta" id="restartGame">Kliknij, by zagrać jeszcze raz!</div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* 180 PYTAŃ */
+const questions = [
+{q:"Czego najbardziej boisz się w dorosłym życiu?"},
+{q:"Jak myślisz, kim będziesz za 10 lat?"},
+{q:"Co byś zrobił, gdybyś mógł zacząć życie od nowa?"},
+{q:"Kto z grupy najłatwiej ulega presji?"},
+{q:"Wskaż osobę z grupy, która Cię najbardziej inspiruje i dlaczego?"},
+{q:"Kiedy ostatni raz czułeś, że naprawdę żyjesz?"},
+{q:"Opowiedz o najbardziej wstydliwej sytuacji, jaka Ci się przydarzyła."},
+{q:"Jaką największą porażkę w życiu poniosłeś?"},
+{q:"Co jest dla Ciebie najtrudniejsze w proszeniu o pomoc?"},
+{q:"Jaką emocję najczęściej udajesz?"},
+{q:"Jaki moment swojego życia chciałbyś przeżyć jeszcze raz?"},
+{q:"Czy robisz w życiu to, czego naprawdę chcesz?"},
+{q:"Co chciałbyś komuś powiedzieć, ale brakuje Ci odwagi?"},
+{q:"Co najbardziej ogranicza Cię w życiu?"},
+{q:"Jak wyglądałoby Twoje idealne życie?"},
+{q:"Kiedy ostatni raz coś naprawdę Cię wzruszyło?"},
+{q:"Komu z grupy najbardziej zazdrościsz i dlaczego?"},
+{q:"Czy kiedykolwiek udawałeś kogoś, kim nie jesteś, żeby się wpasować?"},
+{q:"Czego nie chcesz, by inni o Tobie wiedzieli?"},
+{q:"Gdybyś mógł porozmawiać ze sobą sprzed 5 lat, co byś sobie powiedział?"},
+{q:"Kiedy ostatni raz byłeś z siebie dumny?"},
+{q:"Co ma dla Ciebie prawdziwą wartość?"},
+{q:"Czego żałujesz najbardziej?"},
+{q:"Co chciałbyś, by ludzie o Tobie mówili, gdy Cię już nie będzie?"},
+{q:"Jakie emocje najtrudniej jest Ci okazywać?"},
+{q:"Kto z grupy ma największy potencjał, którego nikt poza Tobą nie dostrzega?"},
+{q:"Jakie doświadczenie najbardziej Cię ukształtowało?"},
+{q:"Kiedy czujesz się najbardziej samotny?"},
+{q:"Dlaczego ludzie od Ciebie odchodzą?"},
+{q:"Kogo z przeszłości chciałbyś przeprosić?"},
+{q:"Kto w dorosłym życiu będzie najbardziej zależny od swoich rodziców?"},
+{q:"Kto z grupy najbardziej stara się popisywać przed nowymi osobami?"},
+{q:"W jakiej sytuacji musiałeś naprawdę stanąć w obronie swoich przekonań?"},
+{q:"Jaką część swojego życia najchętniej byś zmienił?"},
+{q:"Czego najbardziej się boisz?"},
+{q:"Czego najbardziej wstydzisz się przed samym sobą?"},
+{q:"Gdybyś miał pewność, że się uda, co byś zrobił?"},
+{q:"Co w Twoim życiu jest tylko pozorem?"},
+{q:"Kto najczęściej będzie podejmować złe decyzje w dorosłości?"},
+{q:"Czy kiedykolwiek zrezygnowałeś z marzenia przez kogoś?"},
+{q:"Kto Twoim zdaniem nigdy nie opuści swojej strefy komfortu?"},
+{q:"Co byś zrobił, gdyby czas stanął w miejscu na jeden dzień?"},
+{q:"Jakie błędy powtarzasz, choć wiesz, że nie warto?"},
+{q:"O kim myślisz przed snem?"},
+{q:"Jakie wspomnienie najczęściej wraca do Ciebie nocą?"},
+{q:"Co jest Twoim największym sekretem wobec samego siebie?"},
+{q:"Jak myślisz, jaki będzie Twój koniec?"},
+{q:"Kiedy poczułeś się naprawdę dorosły?"},
+{q:"Co jest dla Ciebie ważniejsze — stabilność czy pasja?"},
+{q:"Kto z grupy jest skazany na nudne życie?"},
+{q:"Jakie trzy słowa najlepiej opisują Twoje życie teraz?"},
+{q:"Czy czujesz, że ktoś zmarnował Twój czas?"},
+{q:"Kogo chciałbyś mieć przy sobie za 10 lat?"},
+{q:"Kto z grupy będzie mieć największy wpływ na innych ludzi?"},
+{q:"Jaką decyzję uważasz za przełomową?"},
+{q:"Gdybyś mógł zapomnieć jedną rzecz, co by to było?"},
+{q:"Czego najbardziej żałujesz, że przemilczałeś?"},
+{q:"Czy kiedykolwiek zmieniłeś zdanie pod wpływem innych?"},
+{q:"Kto Twoim zdaniem nigdy nie osiągnie tego, czego chce?"},
+{q:"Jaki błąd powtarzasz mimo obietnic, że to ostatni raz?"},
+{q:"Kiedy pierwszy raz poczułeś, że ktoś Cię naprawdę rozumie?"},
+{q:"Co chciałbyś, żeby Twoi przyjaciele o Tobie wiedzieli, ale tego nie mówią?"},
+{q:"Kiedy ostatni raz zawiodłeś przyjaciela?"},
+{q:"Kto w grupie zawsze Cię wspiera?"},
+{q:"Która cecha Twojego przyjaciela najbardziej Ci imponuje?"},
+{q:"Kto w grupie jest najbardziej kreatywny?"},
+{q:"Który moment w życiu zapamiętasz na zawsze?"},
+{q:"Kiedy czujesz się najszczęśliwszy?"},
+{q:"Co Cię najbardziej motywuje do działania?"},
+{q:"Jakie marzenie chciałbyś spełnić w najbliższym roku?"},
+{q:"Kto z grupy jest Twoim mentorem lub wzorem?"},
+{q:"Jak radzisz sobie z porażkami?"},
+{q:"Co zrobiłbyś, gdybyś wygrał dużą nagrodę?"},
+{q:"Jakie umiejętności chciałbyś zdobyć w przyszłości?"},
+{q:"Kto z grupy potrafi Cię najbardziej rozśmieszyć?"},
+{q:"Jaka jest Twoja ulubiona wspólna zabawa z grupą?"},
+{q:"Kto w grupie jest najbardziej zorganizowany?"},
+{q:"Jak spędzasz czas, gdy jesteś sam?"},
+{q:"Co najbardziej cenisz w przyjaźni?"},
+{q:"Kto z grupy potrafi Cię zaskoczyć?"},
+{q:"Jakie wydarzenie w Twoim życiu zmieniło Cię najbardziej?"},
+{q:"Co zrobiłbyś, gdybyś mógł cofnąć czas o jeden dzień?"},
+{q:"Jakie cechy powinien mieć Twój idealny przyjaciel?"},
+{q:"Kto w grupie jest najbardziej ambitny?"},
+{q:"Jak radzisz sobie ze stresem?"},
+{q:"Co daje Ci poczucie bezpieczeństwa?"},
+{q:"Kto z grupy jest Twoim największym wsparciem?"},
+{q:"Jakie są Twoje ulubione wspólne wspomnienia z grupą?"},
+{q:"Co najbardziej lubisz w sobie?"},
+{q:"Co chciałbyś zmienić w swoim życiu?"},
+{q:"Jakie cechy u innych najbardziej Ci przeszkadzają?"},
+{q:"Kto w grupie ma największe poczucie humoru?"},
+{q:"Co najbardziej cenisz w swoich rodzicach?"},
+{q:"Jakie masz hobby i pasje?"},
+{q:"Co chciałbyś osiągnąć w ciągu 5 lat?"},
+{q:"Kto z grupy ma najbardziej pozytywne nastawienie?"},
+{q:"Jakie są Twoje największe sukcesy?"},
+{q:"Kto z grupy jest najbardziej odpowiedzialny?"},
+{q:"Co byś zrobił, gdybyś wygrał loterię?"},
+{q:"Jakie jest Twoje największe marzenie?"},
+{q:"Co najbardziej motywuje Cię do nauki lub pracy?"},
+{q:"Jakie wartości są dla Ciebie najważniejsze?"},
+{q:"Kto w grupie jest najbardziej empatyczny?"},
+{q:"Co najbardziej lubisz w swoich przyjaciołach?"},
+{q:"Kto w grupie jest najbardziej szalony?"},
+{q:"Jakie jest Twoje ulubione jedzenie?"},
+{q:"Kto w grupie jest najbardziej kreatywny w zabawie?"},
+{q:"Jakie książki lub filmy lubisz najbardziej?"},
+{q:"Co Cię najbardziej denerwuje?"},
+{q:"Jakie miejsce chciałbyś odwiedzić w przyszłości?"},
+{q:"Co jest Twoim największym wyzwaniem teraz?"},
+{q:"Jakie jest Twoje największe osiągnięcie w życiu?"},
+{q:"Co chciałbyś poprawić w swoim charakterze?"},
+{q:"Kto w grupie jest najbardziej pomocny?"},
+{q:"Jakie jest Twoje największe marzenie dzieciństwa?"},
+{q:"Co sprawia, że czujesz się szczęśliwy?"},
+{q:"Jakie są Twoje mocne strony?"},
+{q:"Jakie są Twoje słabości?"},
+{q:"Kto w grupie jest najbardziej otwarty na nowe doświadczenia?"},
+{q:"Jakie są Twoje cele na najbliższy miesiąc?"},
+{q:"Co chciałbyś osiągnąć w pracy lub szkole?"},
+{q:"Kto w grupie jest najbardziej punktualny?"},
+{q:"Jakie są Twoje ulubione aktywności na świeżym powietrzu?"},
+{q:"Co najbardziej lubisz robić w wolnym czasie?"},
+{q:"Kto w grupie jest najbardziej ambitny w nauce lub pracy?"},
+{q:"Jakie cechy u innych najbardziej podziwiasz?"},
+{q:"Co sprawia Ci największą radość?"},
+{q:"Kto w grupie jest najbardziej kreatywny w rozwiązywaniu problemów?"},
+{q:"Jakie są Twoje plany na przyszłość?"},
+{q:"Kto w grupie jest najbardziej lojalny?"},
+{q:"Jak radzisz sobie z trudnymi sytuacjami?"},
+{q:"Co jest dla Ciebie największą motywacją?"},
+{q:"Kto w grupie jest najbardziej spontaniczny?"},
+{q:"Jakie są Twoje ulubione gry lub zabawy?"},
+{q:"Co chciałbyś zmienić w swoim otoczeniu?"},
+{q:"Kto w grupie jest najbardziej wytrwały?"},
+{q:"Jakie są Twoje ulubione wspomnienia z dzieciństwa?"},
+{q:"Co sprawia Ci poczucie satysfakcji?"},
+{q:"Kto w grupie jest najbardziej odpowiedzialny za swoje czyny?"},
+{q:"Jakie są Twoje plany na weekend?"},
+{q:"Co jest dla Ciebie największym wyzwaniem emocjonalnym?"},
+{q:"Kto w grupie jest najbardziej inspirujący?"},
+{q:"Jakie są Twoje cele edukacyjne?"},
+{q:"Co sprawia Ci największą satysfakcję w życiu?"},
+{q:"Kto w grupie jest najbardziej zorganizowany?"},
+{q:"Jakie są Twoje ulubione miejsca do relaksu?"},
+{q:"Co chciałbyś osiągnąć w relacjach z innymi?"},
+{q:"Kto w grupie jest najbardziej ambitny w działaniu?"}
+];
+
+let shuffledQuestions = [...questions];
+function shuffleQuestions() {
+  shuffledQuestions = [...questions];
+  for (let i = shuffledQuestions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffledQuestions[i], shuffledQuestions[j]] = [shuffledQuestions[j], shuffledQuestions[i]];
+  }
+}
+
+function show(n){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(`screen${n}`).classList.remove("hidden");
+}
+document.getElementById("toInstr").onclick=()=>show(2);
+document.getElementById("backToTitle").onclick=()=>show(1);
+document.getElementById("startGame").onclick=()=>show(3);
+
+let currentIndex = -1;
+const card=document.getElementById("card");
+const qText=document.getElementById("questionText");
+
+function newQuestion(){
+  currentIndex++;
+  if(currentIndex >= shuffledQuestions.length){
+    show(4);
+    return;
+  }
+  qText.innerText = shuffledQuestions[currentIndex].q;
+}
+
+function animateCard() {
+  qText.classList.add("fadeOut");
+  card.classList.remove("in-place");
+  card.classList.add("slide-up");
+
+  setTimeout(() => {
+    newQuestion();
+    qText.classList.remove("fadeOut");
+    qText.classList.add("fadeIn");
+
+    card.classList.remove("slide-up");
+    card.classList.add("slide-from-below");
+
+    void card.offsetWidth; 
+    card.classList.remove("slide-from-below");
+    card.classList.add("in-place");
+
+    setTimeout(()=>qText.classList.remove("fadeIn"),400);
+  }, 450);
+}
+
+document.getElementById("drawBtn").onclick=animateCard;
+document.getElementById("skipBtn").onclick=animateCard;
+
+document.getElementById("restartGame").onclick = () => {
+  currentIndex = -1;
+  shuffleQuestions();
+  show(3);
+  qText.innerText = "Kliknij „Losuj pytanie”, aby zacząć!";
+};
+
+/* PARTICLES BACKGROUND */
+const c = document.getElementById("bgCanvas");
+const ctx = c.getContext("2d");
+let particles = [], W, H;
+
+function resize(){ W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+resize();
+window.onresize = resize;
+
+for(let i=0;i<80;i++){
+  particles.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*3+1,dx:(Math.random()-0.5)*0.6,dy:(Math.random()-0.5)*0.6});
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{
+    ctx.beginPath();
+    ctx.fillStyle="rgba(255,0,60,0.45)";
+    ctx.shadowColor="rgba(255,0,60,0.8)";
+    ctx.shadowBlur=15;
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fill();
+    p.x+=p.dx; p.y+=p.dy;
+    if(p.x<0||p.x>W) p.dx*=-1;
+    if(p.y<0||p.y>H) p.dy*=-1;
+  });
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+
+</body>
+</html>
